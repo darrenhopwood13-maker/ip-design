@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>instructPrice - three ways to price a room</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#111114; --ink-2:#3a3a42; --ink-3:#6c6c78; --line:#e2ded4;
+    --paper:#f7f5ef; --card:#ffffff; --yellow:#ffe600; --yellow-ink:#3a3300;
+    --good:#0f7a48; --warn:#a8620a; --bad:#a3161b;
+    --r:16px; --tap:52px;
+    --sans:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --brand:"Audiowide",var(--sans);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:#ded9cd;color:var(--ink);font-family:var(--sans)}
+  body{padding:18px 12px 40px;display:flex;flex-direction:column;align-items:center;gap:14px}
+
+  /* ---------- the phone ---------- */
+  .phone{width:100%;max-width:430px;background:var(--paper);border:1px solid #c9c3b4;border-radius:26px;
+    box-shadow:0 18px 50px rgba(0,0,0,.18);overflow:hidden;position:relative}
+  .statusbar{display:flex;justify-content:space-between;align-items:center;padding:9px 16px 4px;
+    font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--ink-3);text-transform:uppercase}
+  .apphead{display:flex;align-items:center;justify-content:space-between;padding:2px 14px 10px;border-bottom:1px solid var(--line)}
+  .brandmark{font-family:var(--brand);font-size:16px;letter-spacing:.01em}
+  .brandmark b{color:#c9b400}
+  .headnote{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+
+  /* ---------- prototype chrome ---------- */
+  .switch{width:100%;max-width:430px;background:#fff;border:1px solid #cdc7b8;border-radius:14px;padding:10px;display:flex;gap:8px;flex-wrap:wrap}
+  .switch .lbl{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);width:100%}
+  .vbtn{flex:1;min-width:0;border:1px solid #cfc9ba;background:#faf9f4;border-radius:11px;padding:9px 8px;font:800 12px/1.15 var(--sans);color:var(--ink-2);cursor:pointer;text-align:left}
+  .vbtn span{display:block;font-weight:600;font-size:10.5px;color:var(--ink-3);margin-top:2px}
+  .vbtn[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .vbtn[aria-pressed="true"] span{color:#ffd9d9}
+  .vbtn.tender[aria-pressed="true"]{background:#0f2e4d;border-color:#0f2e4d}
+
+  /* ---------- screens ---------- */
+  .screen{padding:16px 16px 22px;display:none}
+  .screen.on{display:block;animation:in .18s ease-out}
+  @keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .eyebrow{font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin:0 0 6px}
+  h1{font-size:22px;line-height:1.15;letter-spacing:-.02em;margin:0 0 6px;font-weight:800}
+  h2{font-size:15px;margin:0 0 8px;font-weight:800;letter-spacing:-.01em}
+  .sub{margin:0 0 14px;color:var(--ink-2);font-size:13.5px;line-height:1.45}
+
+  .tiles{display:grid;gap:9px}
+  .tile{display:flex;align-items:center;gap:12px;width:100%;padding:14px;background:var(--card);border:1px solid var(--line);
+    border-radius:var(--r);font:700 14.5px/1.2 var(--sans);color:var(--ink);text-align:left;cursor:pointer}
+  .tile small{display:block;font-weight:600;font-size:11.5px;color:var(--ink-3);margin-top:3px}
+  .tile .em{width:30px;height:30px;flex:0 0 30px;display:grid;place-items:center;border-radius:9px;background:#f0ede2;font-size:15px}
+  .tile.pick{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink) inset}
+
+  .photoRow{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:10px}
+  .shot{position:relative;aspect-ratio:4/3;border:1.5px dashed #b9b2a0;border-radius:14px;background:#fffdf7;
+    display:grid;place-items:center;text-align:center;cursor:pointer;padding:8px;font:700 12px/1.3 var(--sans);color:var(--ink-3)}
+  .shot.filled{border-style:solid;border-color:#cfc9ba;background:#2a2a30;color:#fff;overflow:hidden}
+  .shot.filled::after{content:"";position:absolute;inset:0;background:
+    repeating-linear-gradient(115deg,rgba(255,255,255,.05) 0 10px,transparent 10px 22px)}
+  .shot .tick{position:absolute;top:7px;right:7px;background:var(--yellow);color:#000;border-radius:99px;font-size:10px;font-weight:800;padding:2px 7px}
+
+  .rows{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--card)}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 14px;border-bottom:1px solid var(--line)}
+  .row:last-child{border-bottom:0}
+  .row .k{font-size:13px;color:var(--ink-2);font-weight:600}
+  .row .k b{display:block;color:var(--ink);font-size:13.5px;font-weight:700}
+  .row .v{display:flex;align-items:center;gap:8px}
+  .row input{width:82px;border:1px solid #d5cfc0;border-radius:10px;padding:9px 10px;font:700 14px var(--sans);
+    text-align:right;background:#fffdf8;color:var(--ink)}
+  .row input:focus{outline:2px solid var(--yellow);outline-offset:1px}
+  .unit{font-size:11.5px;color:var(--ink-3);font-weight:700;min-width:26px}
+
+  .conf{font-size:9.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:3px 7px;border-radius:99px}
+  .conf.measured{background:#e6f4ec;color:var(--good)}
+  .conf.estimated{background:#fdf3e3;color:var(--warn)}
+  .conf.assumed{background:#f7e8e8;color:var(--bad)}
+
+  .openings{margin-top:10px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);padding:12px 14px}
+  .openings h2{margin-bottom:2px}
+  .openings .hint{margin:0 0 10px;font-size:12px;color:var(--ink-3)}
+  .openings .swap{display:grid;gap:8px}
+  .openings .swap label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;font-weight:600;color:var(--ink-2)}
+  .openings .swap .ctl{display:flex;align-items:center;gap:6px}
+  .stepper{display:flex;align-items:center;border:1px solid #d5cfc0;border-radius:10px;overflow:hidden;background:#fffdf8}
+  .stepper button{width:34px;height:38px;border:0;background:#f2efe4;font:800 17px var(--sans);color:var(--ink);cursor:pointer}
+  .stepper button:active{background:var(--yellow)}
+  .stepper output{width:34px;text-align:center;font:800 14px var(--sans)}
+  .deduct{margin-top:10px;display:flex;justify-content:space-between;align-items:baseline;
+    border-top:1px dashed #d8d2c2;padding-top:9px;font-size:13px;font-weight:700}
+  .deduct b{font-size:15px}
+
+  .pricecard{margin-top:14px;background:var(--ink);color:#fff;border-radius:18px;padding:18px 16px}
+  .pricecard .lab{font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#b9b9c4;margin:0 0 4px}
+  .pricecard .big{font-size:38px;line-height:1;font-weight:800;letter-spacing:-.03em;margin:0}
+  .pricecard .big small{font-size:15px;font-weight:700;color:#b9b9c4;letter-spacing:0}
+  .pricecard .band{margin:8px 0 0;font-size:12.5px;color:#d9d9e2}
+  .pricecard .why{margin:10px 0 0;font-size:12px;color:#a9a9b6;line-height:1.45}
+
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:var(--tap);
+    border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:14px;font:800 15px var(--sans);
+    text-decoration:none;cursor:pointer;margin-top:14px}
+  .btn.yellow{background:var(--yellow);color:#1b1b00;border-color:var(--yellow)}
+  .btn.ghost{background:transparent;color:var(--ink);border-color:#cfc9ba}
+  .btn.sm{min-height:44px;font-size:13.5px;margin-top:9px}
+  .linkbtn{background:none;border:0;color:var(--ink-3);font:700 12.5px var(--sans);text-decoration:underline;
+    cursor:pointer;padding:10px;width:100%;margin-top:4px}
+
+  .crumbs{display:flex;gap:5px;margin:0 0 14px}
+  .crumbs i{height:3px;flex:1;background:#ddd7c8;border-radius:2px}
+  .crumbs i.on{background:var(--ink)}
+
+  .note{font-size:11.5px;color:var(--ink-3);line-height:1.45;margin:12px 0 0}
+  .flag{display:inline-block;background:var(--yellow);color:#241f00;font:800 10px/1 var(--sans);letter-spacing:.1em;
+    text-transform:uppercase;padding:5px 8px;border-radius:6px;margin-bottom:10px}
+
+  /* sheet + card variants */
+  .sect{border-top:1px solid var(--line);padding:14px 0}
+  .sect:first-of-type{border-top:0;padding-top:0}
+  .sect header{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:8px}
+  .sect header .n{font-size:10px;font-weight:800;letter-spacing:.14em;color:var(--ink-3)}
+  .stickybar{position:sticky;bottom:0;background:linear-gradient(180deg,rgba(247,245,239,0) 0%,var(--paper) 35%);
+    padding:14px 0 2px;margin-top:6px}
+  .ghostprice{display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+    background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px}
+  .ghostprice b{font-size:22px;letter-spacing:-.02em}
+
+  .refine{display:grid;gap:8px}
+  .refine button{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:#fff;
+    border:1px solid var(--line);border-radius:14px;padding:12px 13px;font:700 13.5px var(--sans);color:var(--ink);cursor:pointer}
+  .refine button .dot{width:22px;height:22px;border-radius:50%;border:2px solid #cfc9ba;flex:0 0 22px;display:grid;place-items:center;font-size:11px;color:var(--ink-3)}
+  .refine button.done .dot{background:var(--good);border-color:var(--good);color:#fff}
+  .refine button small{display:block;font-weight:600;font-size:11.5px;color:var(--ink-3);margin-top:2px}
+
+  /* tender */
+  .tenderwrap .tstep{border:1px solid var(--line);background:#fff;border-radius:16px;padding:14px;margin-bottom:10px}
+  .tenderwrap .tstep .n{font-size:10px;font-weight:800;letter-spacing:.14em;color:#0f2e4d;text-transform:uppercase}
+  .bid{display:grid;grid-template-columns:1.4fr .8fr .8fr;gap:8px;font-size:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+  .bid:last-child{border-bottom:0}
+  .bid b{font-weight:800}
+  .bid .low{color:var(--good);font-weight:800}
+  .bid.head{color:var(--ink-3);font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase}
+
+  .foot{width:100%;max-width:430px;font-size:11px;color:#5d5748;line-height:1.5;padding:0 4px}
+  .foot b{color:#2b271d}
+  @media (max-width:420px){ body{padding:8px 6px 24px} .phone{border-radius:20px} }
+</style>
+</head>
+<body>
+
+<div class="switch" role="group" aria-label="Prototype version">
+  <span class="lbl">Three ways to price a room - tap to compare</span>
+  <button class="vbtn" data-ver="a" aria-pressed="true">A · Guided<span>one question at a time</span></button>
+  <button class="vbtn" data-ver="b" aria-pressed="false">B · One sheet<span>all in order, price sticks</span></button>
+  <button class="vbtn" data-ver="c" aria-pressed="false">C · Price first<span>ballpark, then sharpen</span></button>
+  <button class="vbtn tender" data-ver="t" aria-pressed="false">Tenders<span>package, RFQ, bids</span></button>
+</div>
+
+<div class="phone">
+  <div class="statusbar"><span>Prototype</span><span>not a live quote</span></div>
+  <div class="apphead">
+    <div class="brandmark">instruct<b>Price</b></div>
+    <div class="headnote" id="headnote">Version A</div>
+  </div>
+
+  <!-- ============================== VERSION A ============================== -->
+  <section class="screen on" data-screen="a1">
+    <div class="crumbs"><i class="on"></i><i></i><i></i><i></i></div>
+    <p class="eyebrow">Step 1 of 4</p>
+    <h1>What are you pricing?</h1>
+    <p class="sub">Pick the trade. One job at a time, one question at a time.</p>
+    <div class="tiles">
+      <button class="tile" data-trade="Decorating" data-rate="18.5"><span class="em">🎨</span><span>Decorating<small>Walls, ceilings, woodwork</small></span></button>
+      <button class="tile" data-trade="Plastering" data-rate="22"><span class="em">🧱</span><span>Plastering<small>Skim, board, patch</small></span></button>
+      <button class="tile" data-trade="Wall tiling" data-rate="42"><span class="em">◼</span><span>Wall tiling<small>Splashback, bathroom</small></span></button>
+    </div>
+    <button class="btn" id="a1next">Take the photos</button>
+    <button class="linkbtn" data-go="a3">I know the sizes - skip to numbers</button>
+  </section>
+
+  <section class="screen" data-screen="a2">
+    <div class="crumbs"><i class="on"></i><i class="on"></i><i></i><i></i></div>
+    <p class="eyebrow">Step 2 of 4</p>
+    <h1>Two photos, that's it</h1>
+    <p class="sub">Stand back and get the whole wall in. Tap a frame to take it.</p>
+    <div class="photoRow">
+      <div class="shot" data-shot="Wall 1">Tap to<br>photograph<br>wall 1</div>
+      <div class="shot" data-shot="Wall 2">Tap to<br>photograph<br>wall 2</div>
+    </div>
+    <p class="note">A door or window in the shot is measured and taken off the price. Nothing is guessed to fill a gap.</p>
+    <button class="btn" data-go="a3">Read the photos</button>
+    <button class="linkbtn" data-go="a3">Skip - type the numbers myself</button>
+  </section>
+
+  <section class="screen" data-screen="a3">
+    <div class="crumbs"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+    <p class="eyebrow">Step 3 of 4</p>
+    <h1>Check the numbers</h1>
+    <p class="sub">Everything the price will be built on. Change anything that's wrong.</p>
+    <div class="rows">
+      <div class="row"><span class="k"><b>Wall area</b>gross, before openings</span><span class="v"><input id="area" type="number" step="0.1" value="34.8"><span class="unit">m²</span><span class="conf measured">measured</span></span></div>
+      <div class="row"><span class="k"><b>Room height</b>floor to ceiling</span><span class="v"><input id="height" type="number" step="0.05" value="2.5"><span class="unit">m</span><span class="conf estimated">estimated</span></span></div>
+      <div class="row"><span class="k"><b>Woodwork run</b>skirting, architrave, door faces</span><span class="v"><input id="wood" type="number" step="0.1" value="23.8"><span class="unit">m</span><span class="conf measured">measured</span></span></div>
+    </div>
+
+    <div class="openings">
+      <h2>Doors and windows to take off</h2>
+      <p class="hint">Count them - the price is built on the wall that's actually there.</p>
+      <div class="swap">
+        <label>Doors <span class="ctl"><span class="stepper"><button data-step="doors" data-by="-1" aria-label="one door fewer">−</button><output id="n_doors">1</output><button data-step="doors" data-by="1" aria-label="one door more">+</button></span><span style="font-size:11px;color:#6c6c78;font-weight:700">0.9 × 2.1 m</span></span></label>
+        <label>Windows <span class="ctl"><span class="stepper"><button data-step="windows" data-by="-1" aria-label="one window fewer">−</button><output id="n_windows">2</output><button data-step="windows" data-by="1" aria-label="one window more">+</button></span><span style="font-size:11px;color:#6c6c78;font-weight:700">1.2 × 1.2 m</span></span></label>
+        <label>Anything else <span class="ctl"><input id="other" type="number" step="0.1" value="0" style="width:78px;text-align:right;border:1px solid #d5cfc0;border-radius:10px;padding:9px;font:700 14px var(--sans)"><span style="font-size:11px;color:#6c6c78;font-weight:700">m²</span></span></label>
+      </div>
+      <div class="deduct"><span>Deducted once: <b id="deductText">3.33 m²</b></span><span>Net <b id="netText">31.47 m²</b></span></div>
+    </div>
+
+    <button class="btn" data-go="a4">See the price</button>
+  </section>
+
+  <section class="screen" data-screen="a4">
+    <div class="crumbs"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+    <p class="eyebrow">Step 4 of 4</p>
+    <h1>Your price</h1>
+    <div class="pricecard">
+      <p class="lab" id="priceTrade">Decorating</p>
+      <p class="big" id="priceBig">£0</p>
+      <p class="band" id="priceBand"></p>
+      <p class="why" id="priceWhy"></p>
+    </div>
+    <div class="rows" style="margin-top:12px">
+      <div class="row"><span class="k"><b id="lineWalls">Walls and ceilings</b><span id="lineWallsSub"></span></span><span class="v" id="lineWallsCost">£0</span></div>
+      <div class="row"><span class="k"><b>Woodwork</b><span id="lineWoodSub"></span></span><span class="v" id="lineWoodCost">£0</span></div>
+      <div class="row"><span class="k"><b>Preparation and protection</b>dust sheets, filling</span><span class="v" id="linePrep">£95.00</span></div>
+      <div class="row"><span class="k"><b>VAT at 20%</b>shown separately</span><span class="v" id="lineVat">£0</span></div>
+    </div>
+    <button class="btn yellow" data-go="a5">Make the quote</button>
+    <button class="linkbtn" data-go="a3">Change a number</button>
+  </section>
+
+  <section class="screen" data-screen="a5">
+    <p class="eyebrow">Ready</p>
+    <h1>Quote for Mr Patel</h1>
+    <div class="rows">
+      <div class="row"><span class="k"><b>Kitchen and hall</b>decorating, 2 coats</span><span class="v" id="sendTotal">£0</span></div>
+      <div class="row"><span class="k"><b>One tap to send</b>PDF and link, your logo on it</span><span class="v" style="font-size:12px;color:#0f7a48;font-weight:800">ready</span></div>
+    </div>
+    <button class="btn" id="sendBtn">Text it to Mr Patel</button>
+    <button class="btn ghost sm">Email the PDF</button>
+    <button class="btn ghost sm" data-go="a1">Start another job</button>
+    <p class="note">The quote goes out with the openings named, the assumptions listed and its own expiry date. Nothing goes anywhere until you tap.</p>
+  </section>
+
+  <!-- ============================== VERSION B ============================== -->
+  <section class="screen" data-screen="b1">
+    <div class="flag">Version B · one sheet</div>
+    <h1>Kitchen and hall</h1>
+    <p class="sub">Everything in the order it happens, on one page. The price sticks to the bottom as it changes.</p>
+
+    <div class="sect">
+      <header><span class="n">01 · THE JOB</span><span style="font-size:12px;font-weight:800" id="bTrade">Decorating</span></header>
+      <div class="photoRow">
+        <div class="shot" data-shot="Wall 1">Tap to photograph</div>
+        <div class="shot" data-shot="Wall 2">Tap to photograph</div>
+      </div>
+      <p class="note" style="margin:0">Photos fill the numbers in. Type over any of them.</p>
+    </div>
+
+    <div class="sect">
+      <header><span class="n">02 · THE NUMBERS</span><span style="font-size:11px;font-weight:800;color:#0f7a48">2 measured · 1 estimated</span></header>
+      <div class="rows">
+        <div class="row"><span class="k"><b>Wall area</b>gross</span><span class="v"><input id="b_area" type="number" step="0.1" value="34.8"><span class="unit">m²</span></span></div>
+        <div class="row"><span class="k"><b>Room height</b></span><span class="v"><input id="b_height" type="number" step="0.05" value="2.5"><span class="unit">m</span></span></div>
+        <div class="row"><span class="k"><b>Woodwork</b>linear run</span><span class="v"><input id="b_wood" type="number" step="0.1" value="23.8"><span class="unit">m</span></span></div>
+      </div>
+    </div>
+
+    <div class="sect">
+      <header><span class="n">03 · THE OPENINGS</span><span style="font-size:11px;font-weight:800;color:#a8620a" id="bDeduct">3.33 m² off</span></header>
+      <div class="rows">
+        <div class="row"><span class="k"><b>Doors</b>0.9 × 2.1 m</span><span class="v"><span class="stepper"><button data-step="doors" data-by="-1">−</button><output id="b_doors">1</output><button data-step="doors" data-by="1">+</button></span></span></div>
+        <div class="row"><span class="k"><b>Windows</b>1.2 × 1.2 m</span><span class="v"><span class="stepper"><button data-step="windows" data-by="-1">−</button><output id="b_windows">2</output><button data-step="windows" data-by="1">+</button></span></span></div>
+      </div>
+    </div>
+
+    <div class="sect">
+      <header><span class="n">04 · THE PRICE</span></header>
+      <div class="ghostprice"><span style="font-size:12.5px;font-weight:700;color:#3a3a42">Fixed price, ex VAT</span><b id="bTotal">£0</b></div>
+      <p class="note" style="margin:0" id="bWhy"></p>
+    </div>
+
+    <div class="stickybar">
+      <button class="btn yellow" data-go="a5">Send the quote</button>
+    </div>
+  </section>
+
+  <!-- ============================== VERSION C ============================== -->
+  <section class="screen" data-screen="c1">
+    <div class="flag">Version C · price first</div>
+    <h1>Kitchen and hall</h1>
+    <p class="sub">A price on the screen before you leave the room. Then three taps to make it tighter.</p>
+
+    <div class="pricecard">
+      <p class="lab">Ballpark, decorating</p>
+      <p class="big" id="cBig">£0</p>
+      <p class="band" id="cBand"></p>
+      <p class="why" id="cWhy">From the trade's own rate and a typical room. Every tap below narrows it.</p>
+    </div>
+
+    <h2 style="margin-top:16px">Make it righter</h2>
+    <div class="refine">
+      <button data-refine="photos"><span class="dot">1</span><span>Photograph the walls<small>bumps it from typical to measured</small></span></button>
+      <button data-refine="openings"><span class="dot">2</span><span>Count doors and windows<small>takes the openings off the price</small></span></button>
+      <button data-refine="tape"><span class="dot">3</span><span>Tape one wall<small>sets the scale for everything else</small></span></button>
+    </div>
+
+    <div class="rows" style="margin-top:12px" id="cRows" hidden>
+      <div class="row"><span class="k"><b>Wall area</b></span><span class="v"><input id="c_area" type="number" step="0.1" value="34.8"><span class="unit">m²</span></span></div>
+      <div class="row"><span class="k"><b>Doors and windows off</b></span><span class="v"><span id="cOff" style="font-weight:800">3.33 m²</span></span></div>
+    </div>
+
+    <div class="stickybar">
+      <button class="btn" data-go="a5">Send this quote</button>
+    </div>
+    <p class="note">If a number that drives the price is a guess, it says so on the quote. Nothing is padded to hide a guess.</p>
+  </section>
+
+  <!-- ============================== TENDERS ============================== -->
+  <section class="screen" data-screen="t1">
+    <div class="flag" style="background:#0f2e4d;color:#fff">Tender mode · sketch</div>
+    <h1>Larger works, priced properly</h1>
+    <p class="sub">A job is one room and one price. A tender is a package, three prices back, and one number you sign.</p>
+
+    <div class="tenderwrap">
+      <div class="tstep">
+        <p class="n">Step 1 · build the package</p>
+        <h2 style="margin:4px 0 8px">Riverside refit - 3 sections</h2>
+        <div class="rows">
+          <div class="row"><span class="k"><b>Strip out and prep</b>14 days, 2 men</span><span class="v">£8,400</span></div>
+          <div class="row"><span class="k"><b>Partitions and ceilings</b>186 m²</span><span class="v">£11,900</span></div>
+          <div class="row"><span class="k"><b>Decoration and finishes</b>420 m²</span><span class="v">£7,250</span></div>
+        </div>
+        <p class="note">Quantities come from the drawings. Prelims, programme and margin sit on top, once.</p>
+      </div>
+
+      <div class="tstep">
+        <p class="n">Step 2 · issue for pricing</p>
+        <h2 style="margin:4px 0 6px">3 subcontractors asked</h2>
+        <p class="note" style="margin:0">Each gets the same package, the same return date and the same questions - so the prices that come back can be compared.</p>
+      </div>
+
+      <div class="tstep">
+        <p class="n">Step 3 · compare the bids</p>
+        <div class="bid head"><span>Bidder</span><span>Price</span><span>Vs estimate</span></div>
+        <div class="bid"><span>Halden Interiors</span><b>£26,400</b><span class="low">−4.2%</span></div>
+        <div class="bid"><span>Pryce &amp; Co</span><b>£27,900</b><span>+1.3%</span></div>
+        <div class="bid"><span>Vale Contracts</span><b>£31,150</b><span>+13.1%</span></div>
+        <p class="note">Two bids within 5% of each other is a fair market. One far below is a question, not a bargain.</p>
+      </div>
+
+      <div class="pricecard" style="margin-top:4px">
+        <p class="lab">Tender sum, with margin and prelims</p>
+        <p class="big">£34,850</p>
+        <p class="band">Halden at £26,400 plus prelims £4,100 and 14% margin</p>
+      </div>
+      <button class="btn ghost sm">See the whole package</button>
+    </div>
+  </section>
+</div>
+
+<div class="foot">
+  <b>What this is.</b> A tappable sketch of three ways the quote flow could work, plus the shape a tender would take. Sample numbers, sample customer, nothing sent anywhere.
+  <br><b>What is real.</b> The openings deduction, the confidence words and the rate logic are the ones in the app today.
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var state = { trade:"Decorating", rate:18.5, doors:1, windows:2, other:0, area:34.8, height:2.5, wood:23.8, vat:true };
+  var DOOR = 0.9*2.1, WIN = 1.2*1.2;
+
+  function money(n){ return "£" + n.toLocaleString("en-GB",{minimumFractionDigits:2,maximumFractionDigits:2}); }
+  function money0(n){ return "£" + Math.round(n).toLocaleString("en-GB"); }
+
+  function calc(){
+    var off = state.doors*DOOR + state.windows*WIN + state.other;
+    var net = Math.max(0, state.area - off);
+    var walls = net * state.rate;
+    var woodCost = state.wood * (state.rate * 0.52);
+    var prep = 95;
+    var sub = walls + woodCost + prep;
+    var margin = sub * 0.18;
+    var ex = sub + margin;
+    var vat = ex * 0.2;
+    return { off:off, net:net, walls:walls, wood:woodCost, prep:prep, ex:ex, vat:vat, inc:ex+vat,
+             low:ex*0.9, high:ex*1.12 };
+  }
+
+  function paint(){
+    var c = calc();
+    var offText = c.off.toFixed(2) + " m²";
+    var netText = c.net.toFixed(2) + " m²";
+
+    // version A
+    set("deductText", offText); set("netText", netText);
+    set("priceTrade", state.trade);
+    set("priceBig", money0(c.ex));
+    set("priceBand", "Fixed price. Typically " + money0(c.low) + " to " + money0(c.high) + " for a room this size.");
+    set("priceWhy", netText + " of wall after the openings, at " + money(state.rate) + " a square metre, plus " + state.wood.toFixed(1) + " m of woodwork. " +
+      (state.area ? "Openings taken off once, as counted." : ""));
+    set("lineWalls", "Walls and ceilings");
+    set("lineWallsSub", netText + " at " + money(state.rate) + "/m²");
+    set("lineWallsCost", money(c.walls));
+    set("lineWoodSub", state.wood.toFixed(1) + " m at " + money(state.rate*0.52) + "/m");
+    set("lineWoodCost", money(c.wood));
+    set("linePrep", money(c.prep));
+    set("lineVat", money(c.vat));
+    set("sendTotal", money0(c.inc) + " inc VAT");
+    document.querySelectorAll('[data-screen="a4"] .row .k b').forEach(function(b){ if(/VAT/.test(b.textContent)) b.textContent = "VAT at 20%"; });
+
+    // version B
+    set("bDeduct", offText + " off");
+    set("bTotal", money0(c.ex));
+    set("bWhy", netText + " of wall priced, " + offText + " of openings taken off once. " + money0(c.low) + " to " + money0(c.high) + " typical for the room.");
+
+    // version C - a ballpark that starts wide and only tightens as the checks are done
+    var done = document.querySelectorAll("[data-refine].done").length;
+    var spread = [0.22, 0.16, 0.10, 0.06][done] || 0.06;
+    var round = done === 0 ? Math.round(c.ex / 25) * 25 : Math.round(c.ex);
+    set("cBig", money0(round));
+    set("cBand", money0(round * (1 - spread)) + " to " + money0(round * (1 + spread)));
+    set("cOff", offText);
+  }
+
+  function set(id, text){ var e=document.getElementById(id); if(e) e.textContent = text; }
+
+  /* screens */
+  function show(name){
+    document.querySelectorAll(".screen").forEach(function(s){ s.classList.toggle("on", s.dataset.screen===name); });
+    var note = document.getElementById("headnote");
+    if(note) note.textContent = name.charAt(0)==="t" ? "Tender mode" : "Version " + name.charAt(0).toUpperCase();
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+
+  document.querySelectorAll("[data-go]").forEach(function(b){ b.addEventListener("click", function(){ show(b.dataset.go); }); });
+  document.getElementById("a1next").addEventListener("click", function(){ show("a2"); });
+
+  document.querySelectorAll("[data-trade]").forEach(function(b){
+    b.addEventListener("click", function(){
+      document.querySelectorAll("[data-trade]").forEach(function(x){ x.classList.remove("pick"); });
+      b.classList.add("pick");
+      state.trade = b.dataset.trade; state.rate = parseFloat(b.dataset.rate);
+      paint();
+    });
+  });
+
+  document.querySelectorAll("[data-shot]").forEach(function(s){
+    s.addEventListener("click", function(){
+      if(s.classList.contains("filled")) return;
+      s.classList.add("filled");
+      s.innerHTML = '<span style="position:relative;z-index:1">' + s.dataset.shot + '<br><small style="color:#ffe600;font-weight:800">read</small></span><span class="tick">wall read</span>';
+    });
+  });
+
+  document.querySelectorAll("[data-step]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var key = b.dataset.step, by = parseInt(b.dataset.by,10);
+      state[key] = Math.max(0, Math.min(20, state[key] + by));
+      ["n_","b_"].forEach(function(pfx){ set(pfx+key, state[key]); });
+      if(key==="doors") set("b_doors", state.doors);
+      if(key==="windows") set("b_windows", state.windows);
+      paint();
+    });
+  });
+
+  function bindInput(id, key){
+    var e = document.getElementById(id);
+    if(!e) return;
+    e.addEventListener("input", function(){
+      var v = parseFloat(e.value); state[key] = isFinite(v) && v>=0 ? v : 0; paint();
+    });
+  }
+  bindInput("area","area"); bindInput("height","height"); bindInput("wood","wood");
+  bindInput("other","other"); bindInput("b_area","area"); bindInput("b_height","height");
+  bindInput("b_wood","wood"); bindInput("c_area","area");
+
+  document.querySelectorAll("[data-refine]").forEach(function(b){
+    b.addEventListener("click", function(){
+      b.classList.toggle("done");
+      var rows = document.getElementById("cRows");
+      if(rows) rows.hidden = !document.querySelector("[data-refine].done");
+      var done = document.querySelectorAll("[data-refine].done").length;
+      set("cWhy", done===0 ? "From the trade's own rate and a typical room. Every tap below narrows it."
+        : done + " of 3 checks done. The band is " + (done===3 ? "as tight as it gets without pricing it line by line" : "narrowing") + ".");
+      paint();
+    });
+  });
+
+  /* version switcher */
+  document.querySelectorAll("[data-ver]").forEach(function(b){
+    b.addEventListener("click", function(){
+      document.querySelectorAll("[data-ver]").forEach(function(x){ x.setAttribute("aria-pressed","false"); });
+      b.setAttribute("aria-pressed","true");
+      show(b.dataset.ver + "1");
+      if(b.dataset.ver==="a") show("a1");
+      paint();
+    });
+  });
+
+  var send = document.getElementById("sendBtn");
+  if(send) send.addEventListener("click", function(){
+    send.textContent = "Sent - Mr Patel has the link";
+    send.style.background = "#0f7a48"; send.style.borderColor = "#0f7a48";
+  });
+
+  paint();
+})();
+</script>
+</body>
+</html>

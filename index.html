@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Four directions for a site pricing app</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter+Tight:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:#15161a;color:#fff;font-family:"Inter Tight",system-ui,sans-serif}
+  body{padding:14px 10px 44px;display:flex;flex-direction:column;align-items:center;gap:12px}
+
+  /* the chooser - deliberately plain, it is not the design */
+  .chooser{width:100%;max-width:460px;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .chooser .t{font:600 10px/1 "Inter Tight";letter-spacing:.18em;text-transform:uppercase;color:#8f9099;
+    grid-column:1/-1;margin:0 0 2px}
+  .chooser button{appearance:none;border:1px solid #33353d;background:#1b1d22;color:#c8cad2;padding:10px 10px;
+    text-align:left;font:700 12px/1.25 "Inter Tight";cursor:pointer;border-radius:0}
+  .chooser button b{display:block;font:900 11px/1 "Inter Tight";letter-spacing:.16em;text-transform:uppercase;margin-bottom:4px}
+  .chooser button[aria-pressed="true"]{background:#fff;color:#111;border-color:#fff}
+
+  /* the frame - square, thin, no bounce */
+  .stage{width:100%;max-width:430px;border:1px solid #3a3c44;background:#000;overflow:hidden}
+  .dir{display:none}
+  .dir.on{display:block}
+  .frame{min-height:820px;position:relative;display:flex;flex-direction:column}
+
+  .num{font-variant-numeric:tabular-nums}
+  .hide{display:none !important}
+
+  /* ==================================================== 1 · EVIDENCE */
+  .d1{--navy:#0b1a33;--navy2:#122748;--acid:#57ff00;--line:rgba(255,255,255,.16);
+      background:var(--navy);color:#eef2f8;font-family:"Inter Tight",sans-serif;padding:0}
+  .d1 .top{border-bottom:1px solid var(--line);padding:16px 18px 14px}
+  .d1 .mark{font:800 13px/1 "Inter Tight";letter-spacing:.02em}
+  .d1 .mark i{font-style:normal;color:var(--acid)}
+  .d1 .kicker{margin:14px 0 6px;font:700 10px/1 "Inter Tight";letter-spacing:.22em;text-transform:uppercase;color:var(--acid)}
+  .d1 h1{margin:0;font:800 27px/1.08 "Inter Tight";letter-spacing:-.02em}
+  .d1 .kp{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .d1 .kp div{padding:11px 12px;border-right:1px solid var(--line)}
+  .d1 .kp div:last-child{border-right:0}
+  .d1 .kp b{display:block;font:700 20px/1 "Inter Tight";color:var(--acid)}
+  .d1 .kp span{display:block;margin-top:5px;font:700 8.5px/1.2 "Inter Tight";letter-spacing:.16em;text-transform:uppercase;color:#93a1b8}
+  .d1 .body{padding:18px}
+  .d1 .grid2{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line)}
+  .d1 .grid2 button{appearance:none;background:transparent;border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);
+    padding:16px 12px;text-align:left;color:#eef2f8;cursor:pointer;font:700 13.5px/1.2 "Inter Tight"}
+  .d1 .grid2 button:nth-child(2n){border-right:0}
+  .d1 .grid2 button.on{background:var(--acid);color:#07121f}
+  .d1 .grid2 button small{display:block;margin-top:5px;font:500 10.5px/1.3 "Inter Tight";color:#93a1b8;letter-spacing:.01em}
+  .d1 .grid2 button.on small{color:#123300}
+  .d1 .spec{border-top:1px solid var(--line)}
+  .d1 .spec .r{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 2px;border-bottom:1px solid var(--line)}
+  .d1 .spec .r .l{font:600 12.5px/1.2 "Inter Tight";color:#c3cddd}
+  .d1 .spec .r .l b{display:block;font:800 13.5px/1.2 "Inter Tight";color:#fff;margin-bottom:3px}
+  .d1 .spec input{width:78px;background:transparent;border:0;border-bottom:1px solid var(--acid);color:#fff;
+    font:700 18px/1 "Inter Tight";text-align:right;padding:6px 2px}
+  .d1 .spec .u{font:700 10px/1 "Inter Tight";letter-spacing:.14em;color:#93a1b8;text-transform:uppercase;width:26px}
+  .d1 .stepper{display:flex;align-items:center;border:1px solid var(--line)}
+  .d1 .stepper button{width:38px;height:38px;background:transparent;border:0;color:var(--acid);font:700 20px/1 "Inter Tight";cursor:pointer}
+  .d1 .stepper output{width:34px;text-align:center;font:700 16px/1 "Inter Tight";color:#fff}
+  .d1 .ledger{margin-top:16px;border:1px solid var(--line);padding:12px 14px}
+  .d1 .ledger p{margin:0;display:flex;justify-content:space-between;font:600 11.5px/1.6 "Inter Tight";color:#93a1b8}
+  .d1 .ledger p b{color:var(--acid);font-weight:700}
+  .d1 .price{margin-top:16px;background:var(--acid);color:#06101c;padding:18px}
+  .d1 .price .lab{font:800 9.5px/1 "Inter Tight";letter-spacing:.22em;text-transform:uppercase}
+  .d1 .price .fig{font:900 46px/1 "Inter Tight";letter-spacing:-.04em;margin:8px 0 0}
+  .d1 .price .sub{font:600 11.5px/1.5 "Inter Tight";margin:8px 0 0}
+  .d1 .cta{display:block;width:100%;padding:18px;background:#fff;color:#0b1a33;border:0;border-radius:0;
+    font:800 12.5px/1 "Inter Tight";letter-spacing:.18em;text-transform:uppercase;cursor:pointer}
+  .d1 .cta.alt{background:transparent;color:#fff;border-top:1px solid var(--line)}
+  .d1 .foot{margin-top:auto;padding:14px 18px;border-top:1px solid var(--line);font:600 10px/1.4 "Inter Tight";color:#7d8ba3}
+
+  /* ==================================================== 2 · POSTER */
+  .d2{--red:#d6001c;--ink:#0a0a0a;--paper:#f1eee4;background:var(--paper);color:var(--ink);font-family:"Inter Tight",sans-serif}
+  .d2 .stripe{height:14px;background:repeating-linear-gradient(135deg,var(--ink) 0 10px,var(--red) 10px 20px)}
+  .d2 .head{background:var(--ink);color:#fff;padding:18px 16px 22px}
+  .d2 .head .k{font:700 9.5px/1 "Inter Tight";letter-spacing:.3em;text-transform:uppercase;color:#ff4d5e}
+  .d2 h1{font:400 46px/.92 "Anton",sans-serif;text-transform:uppercase;letter-spacing:.01em;margin:12px 0 0}
+  .d2 h1 em{font-style:normal;color:var(--red)}
+  .d2 .body{padding:16px}
+  .d2 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .d2 .pick{border:3px solid var(--ink);background:#fff;padding:14px 12px;text-align:left;cursor:pointer;
+    font:700 15px/1.1 "Inter Tight";text-transform:uppercase;letter-spacing:.02em;box-shadow:5px 5px 0 var(--ink)}
+  .d2 .pick small{display:block;font:600 10px/1.3 "Inter Tight";letter-spacing:.06em;text-transform:none;color:#5a5a5a;margin-top:6px}
+  .d2 .pick.on{background:var(--red);color:#fff;box-shadow:5px 5px 0 var(--ink)}
+  .d2 .pick.on small{color:#ffdede}
+  .d2 .band{background:var(--red);color:#fff;padding:12px 16px;margin:18px -16px 0;
+    font:400 20px/1 "Anton",sans-serif;text-transform:uppercase;letter-spacing:.04em}
+  .d2 .count{display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid var(--ink);padding:12px 0}
+  .d2 .count .lab{font:800 13px/1.2 "Inter Tight";text-transform:uppercase;letter-spacing:.06em}
+  .d2 .count .lab small{display:block;font:600 10px/1.3 "Inter Tight";text-transform:none;letter-spacing:0;color:#5a5a5a;margin-top:3px}
+  .d2 .count .ctl{display:flex;align-items:center;gap:0;border:3px solid var(--ink)}
+  .d2 .count .ctl button{width:40px;height:40px;background:var(--ink);color:#fff;border:0;font:700 20px/1 "Inter Tight";cursor:pointer}
+  .d2 .count .ctl output{width:44px;text-align:center;font:400 22px/1 "Anton",sans-serif}
+  .d2 .stamp{margin:16px 0 0;border:3px solid var(--ink);padding:12px;display:flex;justify-content:space-between;
+    font:800 12px/1.2 "Inter Tight";text-transform:uppercase;letter-spacing:.08em}
+  .d2 .price{margin:16px -16px 0;background:var(--ink);color:#fff;padding:20px 16px}
+  .d2 .price .lab{font:700 9.5px/1 "Inter Tight";letter-spacing:.3em;text-transform:uppercase;color:#ff4d5e}
+  .d2 .price .fig{font:400 60px/.9 "Anton",sans-serif;margin:10px 0 0}
+  .d2 .price .sub{font:600 11px/1.5 "Inter Tight";color:#c9c9c9;margin:10px 0 0}
+  .d2 .go{display:block;width:100%;border:3px solid var(--ink);background:var(--red);color:#fff;padding:16px;
+    font:400 19px/1 "Anton",sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;box-shadow:6px 6px 0 var(--ink)}
+  .d2 .go2{display:block;width:100%;border:0;background:transparent;color:var(--ink);padding:14px;
+    font:800 10.5px/1 "Inter Tight";letter-spacing:.16em;text-transform:uppercase;cursor:pointer;text-decoration:underline}
+  .d2 .foot{margin-top:auto;padding:12px 16px 18px;font:600 9.5px/1.4 "Inter Tight";color:#6a6a6a}
+
+  /* ==================================================== 3 · CLIPBOARD */
+  .d3{--paper:#f4f0e3;--ink:#171717;--pen:#1f3a5f;--red:#a3202a;background:var(--paper);color:var(--ink);
+      font-family:"IBM Plex Mono",monospace}
+  .d3 .pad{padding:18px 16px 0}
+  .d3 .lh{display:flex;justify-content:space-between;border-bottom:2px solid var(--ink);padding-bottom:8px;
+    font:700 9px/1 "IBM Plex Mono";letter-spacing:.16em;text-transform:uppercase}
+  .d3 h1{font:600 22px/1.15 "IBM Plex Mono";margin:16px 0 2px;letter-spacing:-.01em}
+  .d3 .ref{font:500 10.5px/1.4 "IBM Plex Mono";color:#6b6656;margin:0 0 16px}
+  .d3 .sec{margin:0 0 16px}
+  .d3 .sec h2{font:700 9px/1 "IBM Plex Mono";letter-spacing:.18em;text-transform:uppercase;margin:0 0 7px;
+    padding-bottom:5px;border-bottom:1px solid #c9c3b0}
+  .d3 .line{display:flex;align-items:baseline;gap:6px;padding:7px 0}
+  .d3 .line .l{font:500 12px/1.3 "IBM Plex Mono"}
+  .d3 .line .dots{flex:1;border-bottom:1px dotted #a9a291;transform:translateY(-3px)}
+  .d3 .line .v{font:700 14px/1 "IBM Plex Mono"}
+  .d3 .line input{width:66px;border:0;border-bottom:1px solid var(--pen);background:transparent;
+    font:700 14px/1 "IBM Plex Mono";text-align:right;color:var(--pen);padding:2px}
+  .d3 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+  .d3 .chips button{border:1px solid var(--ink);background:transparent;padding:8px 10px;cursor:pointer;
+    font:600 10.5px/1 "IBM Plex Mono";letter-spacing:.06em;text-transform:uppercase}
+  .d3 .chips button.on{background:var(--pen);color:#fff;border-color:var(--pen)}
+  .d3 .counted{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center}
+  .d3 .counted .lbl{font:500 11.5px/1.4 "IBM Plex Mono"}
+  .d3 .stepper{display:flex;border:1px solid var(--ink)}
+  .d3 .stepper button{width:32px;height:30px;background:transparent;border:0;font:700 16px/1 "IBM Plex Mono";cursor:pointer}
+  .d3 .stepper output{width:30px;text-align:center;font:700 13px/1 "IBM Plex Mono"}
+  .d3 .total{margin:16px 0 0;border:2px solid var(--ink);padding:12px 14px;background:#fffdf6}
+  .d3 .total .r{display:flex;justify-content:space-between;font:500 11.5px/1.9 "IBM Plex Mono"}
+  .d3 .total .r.big{font:700 17px/1.4 "IBM Plex Mono";border-top:1px solid #c9c3b0;margin-top:6px;padding-top:6px}
+  .d3 .sign{margin:14px 0 0;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}
+  .d3 .sign .ln{border-bottom:1px solid var(--ink);height:26px}
+  .d3 .sign .cap{font:500 8.5px/1 "IBM Plex Mono";letter-spacing:.14em;text-transform:uppercase;color:#6b6656}
+  .d3 .actions{display:grid;grid-template-columns:1fr;gap:8px;padding:16px}
+  .d3 .actions button{border:2px solid var(--ink);background:var(--ink);color:#fff;padding:14px;
+    font:700 11px/1 "IBM Plex Mono";letter-spacing:.16em;text-transform:uppercase;cursor:pointer}
+  .d3 .actions button.ghost{background:transparent;color:var(--ink)}
+  .d3 .issued{margin:0 16px 14px;border:2px solid var(--red);color:var(--red);padding:8px 10px;
+    font:700 9px/1.3 "IBM Plex Mono";letter-spacing:.14em;text-transform:uppercase;text-align:center;opacity:.85}
+  .d3 .foot{margin-top:auto;padding:10px 16px 16px;border-top:1px solid #c9c3b0;font:500 8.5px/1.5 "IBM Plex Mono";color:#6b6656}
+
+  /* ==================================================== 4 · HI-VIS */
+  .d4{--bg:#0e0f12;--panel:#15171c;--line:#2a2d34;--amber:#ffb000;--dim:#8b909a;
+      background:var(--bg);color:#eceef2;font-family:"Inter Tight",sans-serif}
+  .d4 .bar{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line)}
+  .d4 .bar .l{font:800 12px/1 "Inter Tight";letter-spacing:.2em;text-transform:uppercase}
+  .d4 .bar .r{font:700 10px/1 "IBM Plex Mono";color:var(--amber);letter-spacing:.1em}
+  .d4 .body{padding:14px 16px 0;flex:1}
+  .d4 .h{margin:0 0 12px;font:800 20px/1.15 "Inter Tight";letter-spacing:-.01em}
+  .d4 .hint{margin:-8px 0 14px;font:500 11.5px/1.5 "Inter Tight";color:var(--dim)}
+  .d4 .tabs{display:flex;gap:0;border:1px solid var(--line);margin:0 0 14px}
+  .d4 .tabs button{flex:1;background:transparent;border:0;border-right:1px solid var(--line);color:var(--dim);
+    padding:11px 6px;font:700 10px/1 "Inter Tight";letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
+  .d4 .tabs button:last-child{border-right:0}
+  .d4 .tabs button.on{background:var(--amber);color:#1a1200}
+  .d4 table{width:100%;border-collapse:collapse}
+  .d4 td{padding:12px 0;border-bottom:1px solid var(--line);vertical-align:middle}
+  .d4 td.k{font:600 12px/1.3 "Inter Tight";color:#c2c7d0}
+  .d4 td.k b{display:block;font:700 12.5px/1.3 "Inter Tight";color:#fff;margin-bottom:2px}
+  .d4 td.v{text-align:right;font:600 16px/1 "IBM Plex Mono";color:#fff;white-space:nowrap}
+  .d4 td.v input{width:74px;background:#1b1e24;border:1px solid var(--line);color:#fff;
+    font:600 16px/1 "IBM Plex Mono";text-align:right;padding:8px 6px}
+  .d4 .stepper{display:inline-flex;border:1px solid var(--line);background:#1b1e24}
+  .d4 .stepper button{width:34px;height:34px;background:transparent;border:0;color:var(--amber);
+    font:700 17px/1 "IBM Plex Mono";cursor:pointer}
+  .d4 .stepper output{width:32px;text-align:center;font:600 14px/1 "IBM Plex Mono";color:#fff}
+  .d4 .readout{margin:14px 0 0;border:1px solid var(--line);background:var(--panel);padding:10px 12px;
+    display:flex;justify-content:space-between;font:600 10.5px/1.6 "IBM Plex Mono";color:var(--dim);letter-spacing:.04em}
+  .d4 .readout b{color:var(--amber)}
+  .d4 .dock{position:sticky;bottom:0;margin-top:auto;border-top:1px solid var(--line);background:#0b0c0f;padding:12px 16px 16px}
+  .d4 .dock .sum{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:10px}
+  .d4 .dock .sum .l{font:700 9px/1 "Inter Tight";letter-spacing:.2em;text-transform:uppercase;color:var(--dim)}
+  .d4 .dock .sum .f{font:700 30px/1 "IBM Plex Mono";letter-spacing:-.02em}
+  .d4 .dock button{width:100%;border:0;background:var(--amber);color:#1a1200;padding:15px;
+    font:800 12px/1 "Inter Tight";letter-spacing:.18em;text-transform:uppercase;cursor:pointer}
+  .d4 .note{padding:10px 16px 12px;font:500 10px/1.5 "Inter Tight";color:#6f747e}
+
+  .caption{width:100%;max-width:430px;font:500 11px/1.5 "Inter Tight";color:#9a9ca6;padding:0 2px 6px}
+  .caption b{color:#fff;font-weight:700}
+
+  @media (max-width:440px){body{padding:8px 6px 30px}.frame{min-height:760px}}
+</style>
+</head>
+<body>
+
+<div class="chooser" role="group" aria-label="Directions">
+  <p class="t">Four directions · tap to change</p>
+  <button data-dir="1" aria-pressed="true"><b>01</b>Evidence<span style="display:block;font-weight:500;font-size:10.5px;color:#8f9099;margin-top:3px">navy + acid, hairline spec sheet</span></button>
+  <button data-dir="2" aria-pressed="false"><b>02</b>Poster<span style="display:block;font-weight:500;font-size:10.5px;color:#8f9099;margin-top:3px">red + black, union banner</span></button>
+  <button data-dir="3" aria-pressed="false"><b>03</b>Clipboard<span style="display:block;font-weight:500;font-size:10.5px;color:#8f9099;margin-top:3px">paper form, mono, dotted leaders</span></button>
+  <button data-dir="4" aria-pressed="false"><b>04</b>Hi-Vis<span style="display:block;font-weight:500;font-size:10.5px;color:#8f9099;margin-top:3px">dark, amber, dense rows</span></button>
+</div>
+
+<div class="stage">
+  <!-- =========================================== 1 EVIDENCE -->
+  <div class="dir on" data-dir="1">
+    <div class="frame d1">
+      <div class="top">
+        <div class="mark">on site · pricing<i>.</i></div>
+        <p class="kicker">Room 1 of 1</p>
+        <h1>What are you<br>pricing?</h1>
+      </div>
+      <div class="kp">
+        <div><b>2</b><span>Photos</span></div>
+        <div><b id="d1_figs">4.77</b><span>m² off</span></div>
+        <div><b>0</b><span>Sent</span></div>
+      </div>
+      <div class="body">
+        <div class="grid2">
+          <button class="on" data-trade="1">Decorating<small>walls, ceilings, woodwork</small></button>
+          <button data-trade="1">Plastering<small>skim, board, patch</small></button>
+          <button data-trade="1">Wall tiling<small>splashbacks</small></button>
+          <button data-trade="1">Joinery<small>doors, skirts, frames</small></button>
+        </div>
+
+        <div style="height:18px"></div>
+        <div class="spec">
+          <div class="r"><span class="l"><b>Wall area</b>gross, before openings</span>
+            <span style="display:flex;align-items:center;gap:6px"><input class="num" id="d1_area" type="number" step="0.1" value="34.8"><span class="u">m²</span></span></div>
+          <div class="r"><span class="l"><b>Doors</b>0.9 × 2.1</span>
+            <span class="stepper"><button data-step="doors" data-by="-1">−</button><output id="d1_doors">1</output><button data-step="doors" data-by="1">+</button></span></div>
+          <div class="r"><span class="l"><b>Windows</b>1.2 × 1.2</span>
+            <span class="stepper"><button data-step="windows" data-by="-1">−</button><output id="d1_windows">2</output><button data-step="windows" data-by="1">+</button></span></div>
+        </div>
+
+        <div class="ledger">
+          <p><span>Gross</span><b id="d1_gross">34.80</b></p>
+          <p><span>Openings</span><b id="d1_off">−4.77</b></p>
+          <p><span>Net priced</span><b id="d1_net">30.03</b></p>
+        </div>
+
+        <div class="price">
+          <p class="lab">Fixed price · ex VAT</p>
+          <p class="fig num" id="d1_price">£1,038</p>
+          <p class="sub" id="d1_sub">30.03 m² at £18.50, plus 23.8 m of woodwork</p>
+        </div>
+
+        <button class="cta" style="margin-top:16px">Issue the quote</button>
+        <button class="cta alt">Add another room</button>
+      </div>
+      <p class="foot">Every figure is the one the price is built on. Nothing estimated is called measured.</p>
+    </div>
+  </div>
+
+  <!-- =========================================== 2 POSTER -->
+  <div class="dir" data-dir="2">
+    <div class="frame d2">
+      <div class="stripe"></div>
+      <div class="head">
+        <p class="k">On site · no office needed</p>
+        <h1>Price the<br>room in<br><em>five minutes</em></h1>
+      </div>
+      <div class="body">
+        <div class="row2">
+          <button class="pick on" data-trade="1">Paint<small>walls, ceilings, woodwork</small></button>
+          <button class="pick" data-trade="1">Plaster<small>skim and patch</small></button>
+        </div>
+
+        <div class="band">What you counted</div>
+        <div class="count">
+          <span class="lab">Wall area<small>before openings</small></span>
+          <span class="ctl"><input id="d2_area" type="number" step="0.1" value="34.8" class="num"
+            style="width:84px;height:40px;border:0;padding:0 10px;font:400 22px 'Anton',sans-serif;text-align:right;background:#fff"></span>
+        </div>
+        <div class="count">
+          <span class="lab">Doors<small>0.9 × 2.1 m each</small></span>
+          <span class="ctl"><button data-step="doors" data-by="-1">−</button><output id="d2_doors">1</output><button data-step="doors" data-by="1">+</button></span>
+        </div>
+        <div class="count">
+          <span class="lab">Windows<small>1.2 × 1.2 m each</small></span>
+          <span class="ctl"><button data-step="windows" data-by="-1">−</button><output id="d2_windows">2</output><button data-step="windows" data-by="1">+</button></span>
+        </div>
+
+        <div class="stamp"><span>Openings off</span><span id="d2_off">4.77 m²</span></div>
+
+        <div class="price">
+          <p class="lab">The price</p>
+          <p class="fig num" id="d2_price">£1,038</p>
+          <p class="sub" id="d2_sub">Net 30.03 m² · one door and two windows taken off once</p>
+        </div>
+
+        <button class="go" style="margin-top:18px">Send it</button>
+        <button class="go2">Or email the PDF</button>
+      </div>
+      <p class="foot">No tax on a guess: anything assumed is printed as assumed.</p>
+    </div>
+  </div>
+
+  <!-- =========================================== 3 CLIPBOARD -->
+  <div class="dir" data-dir="3">
+    <div class="frame d3">
+      <div class="pad">
+        <div class="lh"><span>Pricing sheet</span><span>Ref 0451</span></div>
+        <h1>Kitchen &amp; hallway</h1>
+        <p class="ref">Mr Patel · 14 Ashworth Rd · decorating, 2 coats</p>
+
+        <div class="sec">
+          <h2>1 · Trade</h2>
+          <div class="chips">
+            <button class="on" data-trade="1">Decorating</button>
+            <button data-trade="1">Plastering</button>
+            <button data-trade="1">Tiling</button>
+            <button data-trade="1">Joinery</button>
+          </div>
+        </div>
+
+        <div class="sec">
+          <h2>2 · Measured</h2>
+          <div class="line"><span class="l">Wall area (gross)</span><span class="dots"></span><input id="d3_area" type="number" step="0.1" value="34.8"><span class="v">m²</span></div>
+          <div class="line"><span class="l">Room height</span><span class="dots"></span><input id="d3_height" type="number" step="0.05" value="2.5"><span class="v">m</span></div>
+          <div class="line"><span class="l">Woodwork run</span><span class="dots"></span><input id="d3_wood" type="number" step="0.1" value="23.8"><span class="v">m</span></div>
+        </div>
+
+        <div class="sec">
+          <h2>3 · Openings taken off</h2>
+          <div class="counted">
+            <span class="lbl">Doors at 0.9 × 2.1 m</span>
+            <span class="stepper"><button data-step="doors" data-by="-1">−</button><output id="d3_doors">1</output><button data-step="doors" data-by="1">+</button></span>
+            <span class="lbl">Windows at 1.2 × 1.2 m</span>
+            <span class="stepper"><button data-step="windows" data-by="-1">−</button><output id="d3_windows">2</output><button data-step="windows" data-by="1">+</button></span>
+          </div>
+          <div class="line"><span class="l">Total deducted once</span><span class="dots"></span><span class="v" id="d3_off">4.77 m²</span></div>
+        </div>
+
+        <div class="total">
+          <div class="r"><span>Net area priced</span><span id="d3_net">30.03 m²</span></div>
+          <div class="r"><span>Walls and ceilings</span><span id="d3_walls">£555.56</span></div>
+          <div class="r"><span>Woodwork</span><span id="d3_woodc">£228.90</span></div>
+          <div class="r"><span>Preparation</span><span>£95.00</span></div>
+          <div class="r"><span>Margin 18%</span><span id="d3_marg">£158.30</span></div>
+          <div class="r big"><span>Price ex VAT</span><span id="d3_price">£1,038</span></div>
+          <div class="r"><span>VAT 20%</span><span id="d3_vat">£207.60</span></div>
+        </div>
+
+        <div class="sign">
+          <div style="grid-column:1/-1"><div class="ln"></div><div class="cap" style="margin-top:5px">Customer signature</div></div>
+          <div style="grid-column:2/-1;text-align:right"><div style="font:700 12px/1 'IBM Plex Mono';padding-bottom:2px">01.12.2026</div><div class="cap">Date</div></div>
+        </div>
+      </div>
+
+      <div class="issued" style="margin-top:14px">Issued only when you press send · nothing goes early</div>
+      <div class="actions">
+        <button>Issue the quote</button>
+        <button class="ghost">Save and come back</button>
+      </div>
+      <p class="foot">Sheet 1 of 1 · measured on site · prices ex VAT unless stated</p>
+    </div>
+  </div>
+
+  <!-- =========================================== 4 HI-VIS -->
+  <div class="dir" data-dir="4">
+    <div class="frame d4">
+      <div class="bar"><span class="l">Pricing</span><span class="r">LIVE · UNSENT</span></div>
+      <div class="body">
+        <h2 class="h">Kitchen &amp; hall</h2>
+        <p class="hint">Type it or photograph it. The price moves as you go.</p>
+
+        <div class="tabs">
+          <button class="on" data-trade="1">Paint</button>
+          <button data-trade="1">Plaster</button>
+          <button data-trade="1">Tile</button>
+          <button data-trade="1">Joinery</button>
+        </div>
+
+        <table>
+          <tr><td class="k"><b>Wall area</b>gross</td><td class="v"><input id="d4_area" type="number" step="0.1" value="34.8"></td></tr>
+          <tr><td class="k"><b>Doors</b>0.9 × 2.1</td><td class="v"><span class="stepper"><button data-step="doors" data-by="-1">−</button><output id="d4_doors">1</output><button data-step="doors" data-by="1">+</button></span></td></tr>
+          <tr><td class="k"><b>Windows</b>1.2 × 1.2</td><td class="v"><span class="stepper"><button data-step="windows" data-by="-1">−</button><output id="d4_windows">2</output><button data-step="windows" data-by="1">+</button></span></td></tr>
+          <tr><td class="k"><b>Woodwork</b>linear run</td><td class="v"><input id="d4_wood" type="number" step="0.1" value="23.8"></td></tr>
+        </table>
+
+        <div class="readout"><span>OPENINGS OFF <b id="d4_off">4.77 m²</b></span><span>NET <b id="d4_net">30.03 m²</b></span></div>
+
+        <table style="margin-top:14px">
+          <tr><td class="k">Walls and ceilings</td><td class="v" id="d4_walls">£555.55</td></tr>
+          <tr><td class="k">Woodwork</td><td class="v" id="d4_woodc">£228.90</td></tr>
+          <tr><td class="k">Preparation</td><td class="v">£95.00</td></tr>
+          <tr><td class="k">Margin 18%</td><td class="v" id="d4_marg">£158.31</td></tr>
+          <tr><td class="k">VAT 20%</td><td class="v" id="d4_vat">£207.55</td></tr>
+        </table>
+        <p class="note">Openings come off once. Nothing is added back for "difficulty".</p>
+      </div>
+
+      <div class="dock">
+        <div class="sum"><span class="l">Ex VAT</span><span class="f num" id="d4_price">£1,038</span></div>
+        <button>Send the quote</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<p class="caption"><b>Same job in all four.</b> 34.80 m² of wall, one door, two windows — 4.77 m² taken off once, price built on 30.03 m². Tap the steppers: every direction does the same arithmetic, so the only question is what it should look and feel like.</p>
+
+<script>
+(function(){
+  "use strict";
+  var S = { area:34.8, height:2.5, wood:23.8, doors:1, windows:2, rate:18.5 };
+  var D = 0.9*2.1, W = 1.2*1.2;
+
+  function m0(n){ return "£" + Math.round(n).toLocaleString("en-GB"); }
+  function m2(n){ return n.toFixed(2); }
+
+  function calc(){
+    var off = S.doors*D + S.windows*W;
+    var net = Math.max(0, S.area - off);
+    var walls = net * S.rate;
+    var wood = S.wood * S.rate * 0.52;
+    var prep = 95;
+    var sub = walls + wood + prep;
+    var marg = sub * 0.18;
+    var ex = sub + marg;
+    return {off:off, net:net, walls:walls, wood:wood, prep:prep, marg:marg, ex:ex, vat:ex*0.2, inc:ex*1.2};
+  }
+
+  function set(id, txt){ var e=document.getElementById(id); if(e) e.textContent = txt; }
+
+  function paint(){
+    var c = calc();
+    var offT = m2(c.off), netT = m2(c.net);
+
+    // 1 evidence
+    set("d1_figs", m2(c.off));
+    set("d1_gross", m2(S.area));
+    set("d1_off", "−" + offT);
+    set("d1_net", netT);
+    set("d1_price", m0(c.ex));
+    set("d1_sub", netT + " m² at £" + S.rate.toFixed(2) + ", plus " + S.wood.toFixed(1) + " m of woodwork");
+    set("d1_doors", S.doors); set("d1_windows", S.windows);
+
+    // 2 poster
+    set("d2_off", offT + " m²");
+    set("d2_price", m0(c.ex));
+    set("d2_sub", "Net " + netT + " m² · openings taken off once");
+    set("d2_doors", S.doors); set("d2_windows", S.windows);
+
+    // 3 clipboard
+    set("d3_off", offT + " m²");
+    set("d3_net", netT + " m²");
+    set("d3_walls", "£" + c.walls.toFixed(2));
+    set("d3_woodc", "£" + c.wood.toFixed(2));
+    set("d3_marg", "£" + c.marg.toFixed(2));
+    set("d3_price", m0(c.ex));
+    set("d3_vat", "£" + c.vat.toFixed(2));
+    set("d3_doors", S.doors); set("d3_windows", S.windows);
+
+    // 4 hi-vis
+    set("d4_off", offT + " m²");
+    set("d4_net", netT + " m²");
+    set("d4_price", m0(c.ex));
+    set("d4_walls", "£" + c.walls.toFixed(2));
+    set("d4_woodc", "£" + c.wood.toFixed(2));
+    set("d4_marg", "£" + c.marg.toFixed(2));
+    set("d4_vat", "£" + c.vat.toFixed(2));
+    set("d4_doors", S.doors); set("d4_windows", S.windows);
+  }
+
+  document.querySelectorAll("[data-dir]").forEach(function(b){
+    if(b.tagName !== "BUTTON") return;
+    b.addEventListener("click", function(){
+      document.querySelectorAll(".chooser button").forEach(function(x){ x.setAttribute("aria-pressed","false"); });
+      b.setAttribute("aria-pressed","true");
+      document.querySelectorAll(".dir").forEach(function(d){ d.classList.toggle("on", d.dataset.dir === b.dataset.dir); });
+      window.scrollTo({top:0,behavior:"smooth"});
+    });
+  });
+
+  document.querySelectorAll("[data-step]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var k = b.dataset.step, by = parseInt(b.dataset.by,10);
+      S[k] = Math.max(0, Math.min(20, S[k] + by));
+      paint();
+    });
+  });
+
+  function bind(id, key){
+    var e = document.getElementById(id);
+    if(!e) return;
+    e.addEventListener("input", function(){
+      var v = parseFloat(e.value);
+      S[key] = isFinite(v) && v >= 0 ? v : 0;
+      paint();
+    });
+  }
+  bind("d1_area","area"); bind("d2_area","area"); bind("d3_area","area");
+  bind("d3_height","height"); bind("d3_wood","wood"); bind("d4_area","area"); bind("d4_wood","wood");
+
+  document.querySelectorAll("[data-trade]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var group = b.parentElement;
+      Array.prototype.forEach.call(group.children, function(x){ x.classList.remove("on","pick"); });
+      b.classList.add(b.classList.contains("pick") ? "pick" : "on");
+    });
+  });
+
+  paint();
+})();
+</script>
+</body>
+</html>
